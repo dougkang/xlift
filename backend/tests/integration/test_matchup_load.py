@@ -154,3 +154,17 @@ def test_real_export(engine, tmp_path, monkeypatch):
     assert r.exit_code == 0, r.output
     assert time.monotonic() - started < 5
     assert r.output.count("  vs  ") == 9
+
+
+def test_two_week_matchup_keeps_the_files_sunday_end(impact_engine, tmp_path):
+    """Yahoo's week 7 of 2026-27 ran Nov 30 - Dec 13: a Sunday week_end two weeks out is
+    the matchup's real end, so tactical mode still sees the second week's games."""
+    header = HEADER + ",week_start,week_end"
+    rows = [r + ",2026-11-30,2026-12-13" for r in ROWS]
+    p = tmp_path / "2026-11-18.csv"
+    p.write_text("\n".join([header, *rows]) + "\n", encoding="utf-8")
+    os.utime(p, (CAPTURED.timestamp(), CAPTURED.timestamp()))
+    summary = load_matchups(impact_engine, p, "impact-league", as_of=date(2026, 12, 8))
+    assert summary.outcome == "succeeded", summary.report
+    s = state(impact_engine)
+    assert (s.period_start, s.period_end) == (date(2026, 11, 30), date(2026, 12, 13))
