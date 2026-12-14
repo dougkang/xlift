@@ -17,7 +17,7 @@ Produced by `~/dev/ccsv-rumble-page/tools/chrome_capture.py matchups`, one snaps
 | `reb`, `ast`, `stl`, `blk` | yes | Counting stats |
 | `to` | yes | Turnovers (stored as `tov`) |
 | `week_start` | no | The week's first day (YYYY-MM-DD); the default period start when present |
-| `week_end` | no | The week's last day as the scoreboard shows it; checked for agreement, not used (weeks end on Sunday) |
+| `week_end` | no | The week's last day as the scoreboard shows it; sets the period's end when it is a Sunday (see Period) |
 | `matchup`, `team_name`, `fg_pct_display`, `ft_pct_display`, `cat_wins`, `captured_at` | no | Ignored |
 
 One row per team in the loaded week. Every team in the league must appear exactly once.
@@ -44,10 +44,12 @@ ffm load matchups PATH --league-key KEY [--as-of YYYY-MM-DD] [--period-start D -
 - **`--as-of`:** defaults to the file's last-modified date (local time). A file modified before
   noon counts as the previous day, so a capture just after midnight describes the evening before.
   `ffm load roster` uses the same rule.
-- **Period:** defaults to the file's `week_start` through that week's Sunday, else the
-  Monday–Sunday week containing the as-of date. Weeks always end on Sunday but needn't start
-  on Monday (week 1 of 2026-27 ran Tue Oct 20 – Sun Oct 25). The capture's `week_end` is
-  ignored: it has shown a Monday (week 2 as Oct 26 – Nov 2).
+- **Period:** defaults to the file's `week_start` through its `week_end` when that is a Sunday,
+  else through `week_start`'s own Sunday; with no dates in the file, the Monday–Sunday week
+  containing the as-of date. Weeks always end on Sunday but needn't start on Monday (week 1 of
+  2026-27 ran Tue Oct 20 – Sun Oct 25), and Yahoo stretches some over two Monday–Sunday spans
+  (week 7 of 2026-27 ran Nov 30 – Dec 13). A `week_end` that isn't a Sunday is ignored: it has
+  shown a Monday (week 2 as Oct 26 – Nov 2).
 - **Output:** the summary prints the week, the period, the as-of date, the pairings (team names),
   and the inserted and replaced counts. `--json` is supported as for the other loaders.
 - **Exit codes:** `0` on success, `2` when the file is rejected, `1` on errors.

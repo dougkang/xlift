@@ -2,7 +2,7 @@
 
 All-or-nothing: if any row is invalid, nothing is written and the run is recorded as `rejected`
 with a full report. The as-of date defaults from the file's modified date; the period from the
-file's week_start to that week's Sunday, else the Monday–Sunday week of the as-of date.
+file's week_start and week_end (see `file_period`), else the Monday–Sunday week of the as-of date.
 """
 
 from datetime import date, timedelta
@@ -56,6 +56,19 @@ def _team_problems(rows: list[MatchupRow], teams: dict[str, int]) -> list[Proble
     return problems
 
 
+def file_period(start: date, end: date | None) -> tuple[date, date]:
+    """The matchup period a capture's week_start/week_end describe.
+
+    Matchups end on a Sunday, but not always the first one: Yahoo stretches some matchups over
+    two Monday–Sunday spans (the NBA Cup knockout rounds, the All-Star break), so a Sunday
+    week_end is trusted. Any other week_end is not (the scoreboard has shown a Monday end), and
+    the period ends on week_start's Sunday instead.
+    """
+    if end is not None and end >= start and end.weekday() == 6:
+        return start, end
+    return start, week_of(start)[1]
+
+
 def load_matchups(
     engine: Engine,
     path: str | Path,
@@ -67,12 +80,10 @@ def load_matchups(
 ) -> LoadSummary:
     as_of = as_of or file_date(path)
     rows, problems = parse_matchups_csv(path)
-    # Weeks end on Sunday. The file's week_start places the week (week 1 starts midweek); its
-    # week_end is not trusted, as the scoreboard has shown a Monday end.
-    file_start = next((r.period[0] for r in rows if r.period), None)
-    default_start, default_end = (
-        (file_start, week_of(file_start)[1]) if file_start else week_of(as_of)
-    )
+    # The file's week_start places the week (week 1 starts midweek); its week_end is used when
+    # it is a Sunday, which is how a two-week matchup reaches the period (`file_period`).
+    file_dates = next((r.period for r in rows if r.period), None)
+    default_start, default_end = file_period(*file_dates) if file_dates else week_of(as_of)
     start, end = period_start or default_start, period_end or default_end
     scope = {
         "path": str(path),
