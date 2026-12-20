@@ -10,7 +10,7 @@ def client(impact_engine):
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok", "schema_version": 2}
+    assert client.get("/api/health").json() == {"status": "ok", "schema_version": 3}
 
 
 def test_leagues(client):

@@ -1,6 +1,6 @@
 """Process-level caches shared by every tool (009 research R1, R5).
 
-Keyed by everything a result depends on, including the latest load run, so they never serve
+Keyed by everything a result depends on, including the committed data revision, so they never serve
 stale data. Moves never refit: they only change which cached projections are used.
 """
 
@@ -44,8 +44,8 @@ _cache: OrderedDict[tuple, dict[int, PlayerProjection]] = OrderedDict()
 _priors: dict[tuple, MeanPrior | None] = {}
 
 
-def _latest_run(conn) -> int:
-    return conn.execute(text("SELECT COALESCE(MAX(run_id), 0) FROM load_run")).scalar_one()
+def _data_revision(conn) -> int:
+    return conn.execute(text("SELECT revision FROM data_revision")).scalar_one()
 
 
 def _projection_key(conn, fmt: ScoringFormat, settings: CacheSettings) -> tuple:
@@ -57,7 +57,7 @@ def _projection_key(conn, fmt: ScoringFormat, settings: CacheSettings) -> tuple:
         settings.mode,
         settings.remaining,  # tactical remaining-games window; None in strategic
         fmt.id,
-        _latest_run(conn),
+        _data_revision(conn),
     )
 
 
@@ -104,7 +104,7 @@ def clear() -> None:
 
 
 # --- dAB (007 research R8) --------------------------------------------------------------------
-# Per (database, as-of, load run), extended on demand for new players, like projections.
+# Per (database, as-of, data revision), extended on demand for new players, like projections.
 _dab: OrderedDict[tuple, dict[int, float]] = OrderedDict()
 
 
@@ -112,7 +112,7 @@ def dab(conn, player_ids: Iterable[int], as_of) -> dict[int, float]:
     # Lazy: fragility imports this module.
     from ffmodel.core.model.fragility import dab_values
 
-    key = (str(conn.engine.url), as_of, _latest_run(conn))
+    key = (str(conn.engine.url), as_of, _data_revision(conn))
     bucket = _dab.get(key)
     if bucket is None:
         bucket = {}

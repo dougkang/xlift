@@ -10,7 +10,14 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-from ffmodel.adapters.common import LoadSummary, file_date, finish_run, start_run, upsert
+from ffmodel.adapters.common import (
+    LoadSummary,
+    data_transaction,
+    file_date,
+    finish_run,
+    start_run,
+    upsert,
+)
 from ffmodel.adapters.roster_csv.match import match_rows
 from ffmodel.adapters.roster_csv.parse import Problem, RosterRow, parse_roster_csv
 from ffmodel.contract.seasons import current_season
@@ -236,7 +243,7 @@ def load_roster(
     summary = LoadSummary(run_id=run_id, outcome="running")
     try:
         rows, problems = parse_roster_csv(path)
-        with engine.begin() as conn:
+        with data_transaction(engine) as conn:
             existing = _league(conn, league_key)
             if not conn.execute(
                 text("SELECT 1 FROM season WHERE season_id = :s"), {"s": season}
@@ -274,7 +281,7 @@ def load_roster(
 
 def resolve_match(engine: Engine, source: str, external_id: str, player_id: int) -> None:
     """Record a user-confirmed match; it wins over automatic matching on later loads."""
-    with engine.begin() as conn:
+    with data_transaction(engine) as conn:
         if not conn.execute(
             text("SELECT 1 FROM player WHERE player_id = :p"), {"p": player_id}
         ).first():

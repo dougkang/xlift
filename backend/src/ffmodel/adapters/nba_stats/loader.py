@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import Engine, bindparam, text
 
-from ffmodel.adapters.common import LoadSummary, finish_run, start_run, upsert
+from ffmodel.adapters.common import LoadSummary, data_transaction, finish_run, start_run, upsert
 from ffmodel.adapters.nba_stats.client import NbaStatsClient
 from ffmodel.adapters.nba_stats.mapping import (
     box_score_row,
@@ -198,7 +198,7 @@ def _load_box_scores(
         game_id = game_ids.get(ext_game)
         if game_id is None:
             continue
-        with engine.begin() as conn:
+        with data_transaction(engine) as conn:
             # A game with box scores is final, even if the schedule snapshot was older.
             summary.add(
                 "game", upsert(conn, "game", ["game_id"], [{"game_id": game_id, "status": "final"}])
@@ -309,17 +309,17 @@ def load_nba(
     run_id = start_run(engine, SOURCE, {"seasons": seasons, "incremental": not full})
     summary = LoadSummary(run_id=run_id, outcome="running")
     try:
-        with engine.begin() as conn:
+        with data_transaction(engine) as conn:
             team_ids = _load_teams(conn, summary)
         for season in seasons:
             is_current = season == current
             schedule = client.schedule(season)
             index = client.player_index(season)
-            with engine.begin() as conn:
+            with data_transaction(engine) as conn:
                 game_ids = _load_schedule(conn, summary, season, schedule, team_ids)
                 player_ids = _load_players(conn, summary, index, team_ids, is_current)
             _load_box_scores(engine, summary, client, season, full, team_ids, game_ids)
-            with engine.begin() as conn:
+            with data_transaction(engine) as conn:
                 index_ids = {player_ids[str(p["PERSON_ID"])] for p in index}
                 _recompute_stints(conn, summary, season, is_current, index_ids)
     except Exception as exc:

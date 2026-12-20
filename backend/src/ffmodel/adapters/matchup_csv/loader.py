@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-from ffmodel.adapters.common import LoadSummary, file_date, finish_run, start_run
+from ffmodel.adapters.common import LoadSummary, data_transaction, file_date, finish_run, start_run
 from ffmodel.adapters.matchup_csv.parse import MatchupRow, Problem, parse_matchups_csv
 
 SOURCE = "matchups_csv"
@@ -96,7 +96,7 @@ def load_matchups(
     try:
         if end < start:
             problems.append(Problem("BAD_PERIOD", f"period end {end} is before start {start}"))
-        with engine.begin() as conn:
+        with data_transaction(engine) as conn:
             league_id = conn.execute(
                 text("SELECT league_id FROM fantasy_league WHERE league_key = :k"),
                 {"k": league_key},

@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -128,6 +129,14 @@ def start_run(engine: Engine, source: str, scope: dict) -> int:
         ).scalar_one()
 
 
+@contextmanager
+def data_transaction(engine: Engine):
+    """Publish each loader batch and its cache revision in the same transaction."""
+    with engine.begin() as conn:
+        yield conn
+        conn.execute(text("UPDATE data_revision SET revision = revision + 1"))
+
+
 def finish_run(
     engine: Engine,
     run_id: int,
@@ -136,7 +145,7 @@ def finish_run(
     updated: int = 0,
     report: str | None = None,
 ) -> None:
-    with engine.begin() as conn:
+    with data_transaction(engine) as conn:
         conn.execute(
             text(
                 "UPDATE load_run SET finished_at = :t, outcome = :o, rows_inserted = :i,"
