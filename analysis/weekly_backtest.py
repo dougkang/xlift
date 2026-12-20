@@ -427,6 +427,9 @@ def week_coverage(logs, espn_by_id, cutoff, lo, hi, fg_rate, ft_rate) -> dict:
 def summarize(metrics: pl.DataFrame) -> str:
     """The write-up's tables: means over the weeks."""
 
+    # Undefined correlations must neither count as wins nor propagate through means.
+    metrics = metrics.fill_nan(None)
+
     def table(frame: pl.DataFrame) -> str:
         head = "| " + " | ".join(frame.columns) + " |"
         rule = "|" + "---|" * len(frame.columns)
@@ -467,7 +470,8 @@ def summarize(metrics: pl.DataFrame) -> str:
             "model": m,
             "beats_espn": int((val[m] > val["espn"]).sum()),
             "beats_espn_out": int((val[m] > val["espn_out"]).sum()),
-            "of": len(val),
+            "vs_espn": int((val[m].is_not_null() & val["espn"].is_not_null()).sum()),
+            "vs_espn_out": int((val[m].is_not_null() & val["espn_out"].is_not_null()).sum()),
         }
         for m in MODELS[1:]
     ]
