@@ -42,3 +42,18 @@ def impact_engine(engine):
     with engine.begin() as conn:
         load_impact_fixture(conn)
     return engine
+
+
+@pytest.fixture
+def historical_dab(monkeypatch):
+    """Replay the pre-009/010 snapshots with the model they recorded, before 7442358."""
+    from ffmodel.core.model import availability
+    from ffmodel.tools.impact_analysis import cache
+
+    cache.clear()
+    monkeypatch.setattr(availability, "ABAR", 0.770113)
+    monkeypatch.setattr(availability, "B1", 0.586418)
+    monkeypatch.setattr(availability, "B2", 0.144796)
+    monkeypatch.setattr(availability, "B3", 0.0)
+    yield
+    cache.clear()
