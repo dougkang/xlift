@@ -1,12 +1,9 @@
+import { useLeague } from "./state/useLeague";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   analyze,
   ApiError,
-  getLeague,
-  listLeagues,
   type AnalysisResult,
-  type LeagueDetail,
-  type LeagueSummary,
   type Move,
   type PlayerRow,
   type ScenarioRequest,
@@ -59,35 +56,13 @@ export function ImpactAnalysis({
   dispatch: (a: Action) => void;
   nav?: ReactNode;
 }) {
-  const [leagues, setLeagues] = useState<LeagueSummary[]>([]);
-  const [league, setLeague] = useState<LeagueDetail | null>(null);
+  const { leagues, league, leagueError } = useLeague(state.settings, dispatch);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [swapTarget, setSwapTarget] = useState<PlayerRow | null>(null);
-  const { leagueId, teamId } = state.settings;
-
-  useEffect(() => {
-    listLeagues()
-      .then((ls) => {
-        setLeagues(ls);
-        if (leagueId === null && ls.length) dispatch({ type: "setLeague", leagueId: ls[0].league_id });
-      })
-      .catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (leagueId === null) return;
-    getLeague(leagueId)
-      .then((l) => {
-        setLeague(l);
-        if (teamId === null && l.teams.length) dispatch({ type: "setTeam", teamId: l.teams[0].team_id });
-      })
-      .catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leagueId]);
+  const { teamId } = state.settings;
 
   // Tactical is the league's current matchup (005): without an imported one, fall back to strategic.
   useEffect(() => {
@@ -112,11 +87,14 @@ export function ImpactAnalysis({
         })
         .catch((e: unknown) => {
           if (controller.signal.aborted) return;
-          if (e instanceof ApiError && e.moveIndex !== null) {
-            // The server rejected a move: drop it and say why; earlier moves stay.
-            setMoveError(e.message);
-            dispatch({ type: "popMove" });
-            return;
+          if (e instanceof ApiError) {
+            const index = e.moveIndex;
+            if (index !== null && Number.isInteger(index) && index >= 0 && index < (req.moves?.length ?? 0)) {
+              // Replay the remaining moves. Keep each reason if dependent edits also fail.
+              setMoveError((previous) => previous ? previous + " · " + e.message : e.message);
+              dispatch({ type: "removeMove", index });
+              return;
+            }
           }
           setError(e instanceof ApiError || e instanceof Error ? e.message : String(e));
         })
@@ -185,6 +163,7 @@ export function ImpactAnalysis({
           moveCount={state.moves.length}
         />
         <hr className="section-rule" />
+        {leagueError && <p className="error" role="alert">{leagueError}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {result?.warnings.map((w) => (
           <p key={w.code} className="error" role="status">

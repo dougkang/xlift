@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { getLeague, listLeagues } from "../src/api/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import board from "./fixtures/leaderboard.json";
 import league from "./fixtures/league.json";
@@ -96,4 +97,37 @@ describe("the tool shell", () => {
     await screen.findAllByTestId("leaderboard-row", undefined, { timeout: 2000 });
     expect(screen.queryByText(/without your Impact Analysis moves/)).toBeNull();
   });
+});
+
+describe("switching leagues", () => {
+  for (const route of ["#/", "#/player-analysis"]) {
+    it.each(["resolve", "reject"])("ignores a late " + route + " response (%s)", async (outcome) => {
+      sessionStorage.clear();
+      window.location.hash = route;
+      leaderboardMock.mockClear();
+      analyzeMock.mockClear();
+      const second = { ...league, league_id: 2, name: "Second League",
+        teams: [{ ...league.teams[0], team_id: 21, name: "New Team" }] };
+      type Detail = Awaited<ReturnType<typeof getLeague>>;
+      let resolve!: (detail: Detail) => void;
+      let reject!: (reason: Error) => void;
+      const first = new Promise<Detail>((ok, fail) => { resolve = ok; reject = fail; });
+      vi.mocked(listLeagues).mockResolvedValueOnce([leagues[0], second]);
+      vi.mocked(getLeague).mockReturnValueOnce(first).mockResolvedValueOnce(second as Detail);
+      render(<Shell />);
+      const select = screen.getByRole("combobox", { name: "League" });
+      await waitFor(() => expect(select).toHaveValue("1"));
+      fireEvent.change(select, { target: { value: "2" } });
+      await screen.findAllByRole("option", { name: /New Team/ });
+      await act(async () => {
+        if (outcome === "resolve") resolve(league as Detail);
+        else reject(new Error("Stale league error"));
+      });
+      const request = route === "#/" ? analyzeMock : leaderboardMock;
+      await waitFor(() => expect(request.mock.calls.at(-1)?.[0]).toMatchObject({ league_id: 2, team_id: 21 }));
+      expect(select).toHaveValue("2");
+      expect(screen.queryByText("Stale league error")).toBeNull();
+      expect(screen.queryAllByRole("option", { name: /Alphas/ })).toHaveLength(0);
+    });
+  }
 });

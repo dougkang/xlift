@@ -103,9 +103,9 @@ describe("focus state (011 FR-004)", () => {
     expect(after({ type: "setMode", mode: "tactical" })).toBeNull();
   });
 
-  it("stays through moves, undo, reset, window, Fragility Penalty and radar scale", () => {
+  it("stays through moves, removal, reset, window, Fragility Penalty and radar scale", () => {
     expect(after({ type: "addMove", move })).toBe(2);
-    expect(reducer({ ...focused, moves: [move] }, { type: "popMove" }).focusOpponentId).toBe(2);
+    expect(reducer({ ...focused, moves: [move] }, { type: "removeMove", index: 0 }).focusOpponentId).toBe(2);
     expect(after({ type: "reset" })).toBe(2);
     expect(after({ type: "setWindow", window: 20 })).toBe(2);
     expect(after({ type: "setFragility", fragility: "none" })).toBe(2);

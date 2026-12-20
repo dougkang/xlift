@@ -144,3 +144,30 @@ describe("roster moves (US2)", () => {
     expect(rows.map((r) => r.querySelector("td:last-child")?.textContent)).toEqual(["+1.27", "−0.40", "–"]);
   });
 });
+
+describe("restoring saved moves", () => {
+  const moves = [10, 11, 12, 13].map((player_id) => ({ type: "drop", player_id, team_id: 4 }));
+  beforeEach(() => {
+    sessionStorage.setItem("ffm.impact.v3", JSON.stringify({ settings: { leagueId: 1, teamId: 4 }, moves }));
+    analyze.mockReset().mockResolvedValue(strategic);
+  });
+  afterEach(cleanup);
+
+  it("preserves independent edits and explains each rejected move", async () => {
+    analyze.mockRejectedValueOnce(new ApiError(422, { move_index: 1, message: "Missing player" }))
+      .mockRejectedValueOnce(new ApiError(422, { move_index: 1, message: "Dependent edit" }));
+    render(<App />);
+    await waitFor(() => expect(analyze).toHaveBeenCalledTimes(3), { timeout: 3000 });
+    expect(analyze.mock.calls[1][0].moves).toEqual([moves[0], moves[2], moves[3]]);
+    expect(lastMoves()).toEqual([moves[0], moves[3]]);
+    expect(screen.getByText(/Missing player.*Dependent edit/)).toBeInTheDocument();
+  });
+
+  it.each([undefined, -1, 1.5, moves.length])("retains edits for invalid index %s", async (move_index) => {
+    analyze.mockRejectedValueOnce(new ApiError(422, { move_index, message: "Invalid scenario" }));
+    render(<App />);
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Reset (4 moves)" })).toBeEnabled();
+    expect(analyze).toHaveBeenCalledTimes(1);
+  });
+});
