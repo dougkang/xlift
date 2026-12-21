@@ -7,7 +7,7 @@ The projection, dAB and spread caches moved to `ffmodel.core.cache` so every too
 from collections import OrderedDict
 
 from ffmodel.core import cache as _core
-from ffmodel.core.cache import MAX_KEYS, _latest_run, dab, projections, spread
+from ffmodel.core.cache import MAX_KEYS, _data_revision, dab, projections, spread
 from ffmodel.core.data import list_leagues
 
 __all__ = ["MAX_KEYS", "clear", "dab", "original", "projections", "spread"]
@@ -46,7 +46,7 @@ def _scenario_key(conn, s) -> tuple:
         s.iterations,
         s.fragility,
         s.games_per_period,
-        _latest_run(conn),
+        _data_revision(conn),
         _scoring_format(conn, s.league_id),  # the standings rule shapes the result (010)
     )
 

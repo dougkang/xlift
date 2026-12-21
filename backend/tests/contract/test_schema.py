@@ -145,8 +145,8 @@ def test_migrate_fresh_db(tmp_path):
     from ffmodel.contract.db import get_engine
 
     eng = get_engine(f"sqlite:///{tmp_path}/fresh.sqlite")
-    assert migrate(eng) == [1, 2]
-    assert current_version(eng) == 2
+    assert migrate(eng) == [1, 2, 3]
+    assert current_version(eng) == 3
     assert migrate(eng) == []
 
 
