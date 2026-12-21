@@ -88,8 +88,8 @@ def build_projections(
 ) -> dict[int, PlayerProjection]:
     """Recency-weighted fits over up to `window` games, with means shrunk toward `prior`
     (built from the data by default; None leaves them raw). Availability covers the most recent
-    AVAILABILITY_GAMES of the window. `windows` may already hold some players' windows for the
-    same `window` and `as_of` (e.g. the prior's pool); only the rest are fetched."""
+    AVAILABILITY_GAMES appearances independently of the fit window. Reuse prefetched
+    `windows` for the same `window` and `as_of` (e.g. the prior pool) when available."""
     ids = sorted(set(player_ids))
     known = dict(windows or {})
     if prior is FROM_DATA:
@@ -98,6 +98,12 @@ def build_projections(
         prior = build_prior(conn, fmt, window=window, as_of=as_of, windows=known)
     missing = [pid for pid in ids if pid not in known]
     windows = {**known, **get_last_n_games_bulk(conn, missing, window, as_of=as_of)}
+    # A short stat fit must not truncate the appearance history used for Last 15.
+    history = (
+        get_last_n_games_bulk(conn, ids, AVAILABILITY_GAMES, as_of=as_of)
+        if window < AVAILABILITY_GAMES
+        else windows
+    )
     # `period` is the remaining-games window, used as given: tactical picks games by date after
     # the matchup's as-of, whatever their status in our data (005 research R2).
     remaining = (
@@ -111,10 +117,11 @@ def build_projections(
         proj = shrink_projection(_fit(pid, w, fmt, as_of), prior)
         avail = None
         if w.found:
-            recent = sorted(w.games, key=lambda g: (g.game_date, g.game_id))[-AVAILABILITY_GAMES:]
+            recent = sorted(history[pid].games, key=lambda g: (g.game_date, g.game_id))
+            recent = recent[-AVAILABILITY_GAMES:]
             start = recent[0].game_date
             if len(recent) < AVAILABILITY_GAMES:
-                # The window holds every game the player has; count misses back to the start of
+                # The history holds every game the player has; count misses back to the start of
                 # their earliest stint, not just from their first appearance (research R4).
                 first_stint = conn.execute(
                     text("SELECT MIN(start_date) FROM player_team_stint WHERE player_id = :p"),

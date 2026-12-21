@@ -80,14 +80,14 @@ AVAILABILITY_BEFORE = {
 }
 
 
-def test_availability_is_unchanged_by_the_lookback(fixture_engine):
+@pytest.mark.parametrize("window", [1, 5, 14, 15, 82])
+def test_availability_is_unchanged_by_the_lookback(fixture_engine, window):
     ids = list(AVAILABILITY_BEFORE)
     with fixture_engine.connect() as conn:
-        short = build_projections(conn, ids, FMT, window=15, as_of=fx.FIXTURE_TODAY, prior=None)
-        long = build_projections(conn, ids, FMT, window=82, as_of=fx.FIXTURE_TODAY, prior=None)
+        fits = build_projections(conn, ids, FMT, window=window, as_of=fx.FIXTURE_TODAY)
     for pid, before in AVAILABILITY_BEFORE.items():
-        assert short[pid].availability == pytest.approx(before)
-        assert long[pid].availability == pytest.approx(before)
+        assert fits[pid].availability == pytest.approx(before)
+    assert fits[fx.DONCIC].games_found == min(window, 74)
 
 
 def test_prefetched_windows_give_identical_projections(fixture_engine, monkeypatch):

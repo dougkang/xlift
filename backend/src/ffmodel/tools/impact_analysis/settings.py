@@ -39,7 +39,8 @@ class AnalysisSettings:
         end (research R2). Empty (start > end) once the period is over."""
         if self.mode != "tactical" or self.matchup_as_of is None or self.period_end is None:
             return None
-        return self.matchup_as_of + timedelta(days=1), self.period_end
+        start = self.matchup_as_of + timedelta(days=1)
+        return max(start, self.period_start or start), self.period_end
 
 
 def normalize(
