@@ -1,11 +1,15 @@
-# FF-Model
+# xLift
 
-Decision aids for 9-category head-to-head fantasy basketball. The first tool is **Impact
-Analysis**. It simulates your team against the league (strategic mode) or against this week's
-opponent (tactical mode), so you can see what a roster move does before you make it.
+Decision aids for nine-category head-to-head fantasy basketball. **Impact Analysis** simulates
+roster moves against the league or this week's opponent. **Player Analysis** ranks players
+by expected category wins and finds one-for-one trades that benefit both teams.
+
+**[Open the handbook](docs/README.md)** · [Architecture diagrams](docs/architecture.md) ·
+[Try a fixture league](docs/runbooks/local.md) · [Daily operations](docs/runbooks/refresh.md) ·
+[API examples](docs/api.md) · [Troubleshooting](docs/runbooks/troubleshooting.md)
 
 - Domain primer: [docs/overview.md](docs/overview.md)
-- Tool description: [docs/tool1-impact-analysis.md](docs/tool1-impact-analysis.md)
+- [Impact Analysis](docs/tool1-impact-analysis.md) and [Player Analysis](docs/tool2-player-comparison.md)
 - Style guide: [docs/style.md](docs/style.md)
 - Project principles: [.specify/memory/constitution.md](.specify/memory/constitution.md)
 
@@ -33,6 +37,8 @@ uv run ffm load nba            # current + previous regular seasons (~10 s; reru
 uv run ffm load roster ~/dev/ccsv-rumble-page/data/rosters.csv \
     --league-key ccsv-2026 --name "CCSV Rumble" --season 2026-27 --capacity 10
 ```
+
+For tactical mode, [import the matchup snapshot](docs/runbooks/refresh.md#first-import) after the roster.
 
 **Daily refresh.** `scripts/daily_update.sh` does all of it in one go: it captures rosters and
 matchups from Yahoo through Chrome (with the league page open), then loads NBA stats, rosters and
@@ -87,9 +93,9 @@ npm run gen:api               # regenerate API types (needs `ffm serve` running)
 backend/    Python: data contract + loaders (ffmodel.contract, ffmodel.adapters),
             modeling core (ffmodel.core), tools (ffmodel.tools), HTTP API (ffmodel.api), `ffm` CLI
 frontend/   React + TypeScript + Vite; D3 radar, Observable Plot curves
-docs/       Domain docs and style guide (source of truth for rules)
-specs/      Spec Kit features: 001 data schema + loaders, 002 Impact Analysis
+docs/       Handbook, diagrams, runbooks, domain docs and style guide
+specs/      Feature specifications and contracts
 data/       Local SQLite database (git-ignored)
 ```
 
-More detail: [backend/README.md](backend/README.md) covers every `ffm` command.
+See the [backend guide](backend/README.md) and [frontend guide](frontend/README.md) for development commands.

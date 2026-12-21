@@ -1,7 +1,11 @@
 # ffmodel frontend
 
-The Impact Analysis page: React + TypeScript + Vite, a D3 radar, and Observable Plot curves. It
-only renders what the API returns. All statistics and roster rules live in the backend
+[Handbook](../docs/README.md) · [Fixture setup](../docs/runbooks/local.md) ·
+[Contributor checks](../docs/development.md)
+
+Impact Analysis and Player Analysis share a React shell, settings and typed API client.
+The frontend uses TypeScript, Vite, a D3 radar and Observable Plot curves. All statistics and
+roster rules live in the backend
 (see the [constitution](../.specify/memory/constitution.md), Technology Stack).
 
 ## Prerequisites
@@ -26,6 +30,9 @@ Regenerate the types whenever the backend's API models change. The test fixtures
 ## Layout
 
 ```text
+src/Shell.tsx    shared settings and hash navigation
+src/App.tsx      Impact Analysis
+src/player-analysis/  xLift leaderboard and Trade Finder
 src/api/         generated schema types + typed client
 src/state/       settings + moves (sessionStorage)
 src/components/  Controls, RecordHeadline, Radar, CategoryTable, CategoryCurves, Roster,

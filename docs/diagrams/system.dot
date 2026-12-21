@@ -1,0 +1,24 @@
+digraph system {
+  graph [bgcolor="white", pad=.22, ranksep=.42, nodesep=.38, fontname="Helvetica", fontcolor="#111111"]
+  node [shape=box, style=filled, fillcolor="#f1f2f3", color="#d6d8da", fontname="Helvetica", fontsize=13, margin="0.22,0.14"]
+  edge [color="#46494d", arrowsize=.72, fontsize=11, fontname="Helvetica", fontcolor="#46494d"]
+  nba [label="NBA Stats\nschedule and box scores"]
+  csv [label="Yahoo capture project\nrosters and matchup CSVs"]
+  cli [label="ffm load\nNBA → roster → matchups", color="#111111", fillcolor="#111111", fontcolor=white]
+  db [shape=cylinder, label="SQLite  /  ffmodel.sqlite\nleague, games, load history", fillcolor="#f5c518", color="#111111"]
+  api [label="FastAPI  /  port 8000\nImpact and Player Analysis", color="#111111", fillcolor="#111111", fontcolor=white]
+  react [label="React  /  browser\nsettings and hypothetical moves"]
+  vite [label="Vite  /  port 5173\ndevelopment proxy"]
+  cache [label="In-process caches\nprojections and simulations"]
+  {rank=same; nba; csv; react}
+  {rank=same; cli; api; vite}
+  {rank=same; db; cache}
+  nba -> cli [label=" nba_api"]
+  csv -> cli [label=" local files"]
+  cli -> db [label=" commit"]
+  react -> api [label=" /api"]
+  react -> vite [style=dashed]
+  vite -> api [style=dashed, label=" /api"]
+  api -> db [label=" read for analysis"]
+  api -> cache [dir=both]
+}

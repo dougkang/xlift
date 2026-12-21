@@ -1,0 +1,25 @@
+digraph analysis {
+  graph [bgcolor=white, pad=.22, ranksep=.38, nodesep=.33]
+  node [shape=box, style=filled, fillcolor="#f1f2f3", color="#d6d8da", fontname="Helvetica", fontsize=13, margin="0.18,0.13"]
+  edge [color="#46494d", arrowsize=.7, fontname="Helvetica", fontsize=11]
+  league [label="Imported league + settings", fillcolor="#111111", fontcolor=white, color="#111111"]
+  moves [label="Impact Analysis\nreplay ordered moves"]
+  raw [label="Player Analysis\nuse imported rosters"]
+  fit [label="Shared player projections\nweighted fit, shrinkage and availability", fillcolor="#f5c518", color="#111111"]
+  strategic [label="Strategic\nsample weekly participation"]
+  tactical [label="Tactical\ncount remaining games"]
+  lines [label="xLift\nexpected weekly stat lines"]
+  actual [label="Week-to-date totals\n+ simulated remainder"]
+  sample [label="Simulated matchups\ncategory and record distributions"]
+  value [label="Compare expected category wins\nbefore and after a replacement"]
+  impact [label="Impact Analysis\nodds, changes, roster and picker", fillcolor="#111111", fontcolor=white, color="#111111"]
+  player [label="Player Analysis\nleaderboard and trades", fillcolor="#111111", fontcolor=white, color="#111111"]
+  league -> {moves raw}
+  {moves raw} -> fit
+  fit -> {strategic tactical lines}
+  strategic -> sample
+  tactical -> actual -> sample
+  lines -> value
+  sample -> impact
+  value -> {impact player}
+}

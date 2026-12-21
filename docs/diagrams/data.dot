@@ -1,0 +1,22 @@
+digraph data {
+  graph [bgcolor=white, pad=.22, ranksep=.5, nodesep=.28]
+  node [shape=box, style=filled, fillcolor="#f1f2f3", color="#d6d8da", fontname="Helvetica", fontsize=13, margin="0.16,0.11"]
+  edge [color="#46494d", arrowsize=.68, fontsize=11, fontname="Helvetica"]
+  season [fillcolor="#111111",fontcolor=white]
+  player [fillcolor="#f5c518",color="#111111"]
+  fantasy_league [fillcolor="#f5c518",color="#111111"]
+  player_game [label="player_game\nbox scores"]
+  roster_entry [label="roster_entry\ncurrent slots"]
+  matchup_team [label="matchup_team\npairings and totals"]
+  season -> {game fantasy_league}
+  nba_team -> game [label=" home / away"]
+  nba_team -> player [label=" current"]
+  nba_team -> player_team_stint
+  player -> {player_team_stint player_game player_status roster_entry}
+  game -> player_game
+  fantasy_league -> {fantasy_team matchup_state}
+  fantasy_team -> roster_entry
+  fantasy_team -> matchup_team [label=" team / opponent"]
+  matchup_state -> matchup_team
+  load_run -> matchup_state
+}
