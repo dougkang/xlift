@@ -4,10 +4,10 @@ import json
 
 from tests.fixtures import impact_dataset as fx
 from tests.integration.test_pre010_snapshot import PRE010, impact_results
-from tests.pre010 import strip_010
+from tests.pre010 import assert_snapshot, strip_010
 
 
-def test_most_categories_results_unchanged(impact_engine):
+def test_most_categories_results_unchanged(impact_engine, historical_dab):
     with impact_engine.begin() as conn:
         fx.load_matchup_state(conn, as_of=fx.IMPACT_TODAY)
     with impact_engine.connect() as conn:
@@ -17,5 +17,5 @@ def test_most_categories_results_unchanged(impact_engine):
     for key in want:
         g, w = strip_010(got[key]), want[key]
         g.pop("freshness"), w.pop("freshness")  # load timestamps differ per run
-        assert g == w, key
+        assert_snapshot(g, w, key)
         assert got[key]["standings"] == "matchup"

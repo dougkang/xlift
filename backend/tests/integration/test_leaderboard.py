@@ -11,7 +11,7 @@ from ffmodel.tools.player_analysis.leaderboard import leaderboard
 from ffmodel.tools.player_analysis.settings import LeaderboardQuery, PlayerAnalysisSettings
 from tests.fixtures import impact_dataset as fx
 from tests.integration.test_pre009_snapshot import PRE009, impact_numbers
-from tests.pre010 import strip_010
+from tests.pre010 import assert_snapshot, strip_010
 
 ALPHAS, GAMMAS = 1, 3
 FREE_AGENTS = {fx.STEADY, fx.BUSY, fx.ROOKIE, fx.BENCH}
@@ -89,10 +89,10 @@ def test_footnote_marks_short_projections(impact_engine):
         assert e["footnote"] == want
 
 
-def test_impact_analysis_is_unchanged(impact_engine):
-    """SC-007: Impact Analysis reproduces its pre-009 numbers exactly."""
+def test_impact_analysis_is_unchanged(impact_engine, historical_dab):
+    """SC-007: Impact Analysis reproduces its pre-009 numbers with the historical dAB model."""
     with impact_engine.connect() as conn:
-        assert strip_010(impact_numbers(conn)) == json.loads(PRE009.read_text())
+        assert_snapshot(strip_010(impact_numbers(conn)), json.loads(PRE009.read_text()), "pre009")
 
 
 def test_unknown_team_is_not_found(impact_engine):
@@ -206,3 +206,9 @@ def test_league_scope(impact_engine):
     team = {e["player_id"]: e["xlift"] for e in board(impact_engine, team=ALPHAS)["entries"]}
     league = {e["player_id"]: e["xlift"] for e in a["entries"]}
     assert any(abs(team[p] - league[p]) > 1e-6 for p in team)
+
+
+def test_rookie_picker_value_with_recent_availability(impact_engine):
+    # Anchor the largest pre-009 difference under the current dAB fit (7442358).
+    values = picker_xlift(impact_engine, team=ALPHAS, fragility="dab_tag")
+    assert values[fx.ROOKIE] == pytest.approx(-0.7336679375, abs=1e-8)
