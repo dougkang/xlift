@@ -32,7 +32,7 @@ export type Action =
   | { type: "setFragility"; fragility: Fragility }
   | { type: "setRadarScale"; scale: RadarScale }
   | { type: "addMove"; move: Move }
-  | { type: "popMove" }
+  | { type: "removeMove"; index: number }
   | { type: "reset" }
   /** Clicking an H2H row: focuses that opponent, or clears focus if it's already focused. */
   | { type: "toggleFocus"; opponentId: number };
@@ -72,8 +72,8 @@ export function reducer(state: ScenarioState, action: Action): ScenarioState {
       return { ...state, settings: { ...s, radarScale: action.scale } };
     case "addMove":
       return { ...state, moves: [...state.moves, action.move] };
-    case "popMove":
-      return { ...state, moves: state.moves.slice(0, -1) };
+    case "removeMove":
+      return { ...state, moves: state.moves.filter((_, i) => i !== action.index) };
     case "reset":
       return { ...state, moves: [] };
     case "toggleFocus":

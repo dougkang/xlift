@@ -1,12 +1,10 @@
+import { useLeague } from "../state/useLeague";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  getLeague,
   leaderboard,
-  listLeagues,
   type Leaderboard as LeaderboardResult,
   type LeaderboardRequest,
   type LeagueDetail,
-  type LeagueSummary,
 } from "../api/client";
 import { Controls } from "../components/Controls";
 import { DataLine } from "../components/RecordHeadline";
@@ -53,8 +51,7 @@ export function PlayerAnalysis({
   nav?: ReactNode;
 }) {
   const [board, setBoard] = usePlayerAnalysis();
-  const [leagues, setLeagues] = useState<LeagueSummary[]>([]);
-  const [league, setLeague] = useState<LeagueDetail | null>(null);
+  const { leagues, league, leagueError } = useLeague(state.settings, dispatch);
   const [result, setResult] = useState<LeaderboardResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,27 +59,6 @@ export function PlayerAnalysis({
   const share = (a: Action) => {
     if (SHARED_ACTIONS.includes(a.type)) dispatch(a);
   };
-
-  useEffect(() => {
-    listLeagues()
-      .then((ls) => {
-        setLeagues(ls);
-        if (leagueId === null && ls.length) dispatch({ type: "setLeague", leagueId: ls[0].league_id });
-      })
-      .catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (leagueId === null) return;
-    getLeague(leagueId)
-      .then((l) => {
-        setLeague(l);
-        if (teamId === null && l.teams.length) dispatch({ type: "setTeam", teamId: l.teams[0].team_id });
-      })
-      .catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leagueId]);
 
   const evaluated = board.evaluateFor === "team" ? teamId : null;
   const pool = effectivePool(board.pool, league, evaluated);
@@ -255,6 +231,7 @@ export function PlayerAnalysis({
           <p className="moves-note">The leaderboard uses rosters as they are, without your Impact Analysis moves.</p>
         )}
         <hr className="section-rule" />
+        {leagueError && <p className="error" role="alert">{leagueError}</p>}
         {error && (
           <p className="error" role="alert">
             {error}
