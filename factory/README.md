@@ -1,10 +1,35 @@
-# xLift frontend pilot
+# Cooking George — xLift issue to draft PR
 
-The pilot takes one owner-approved issue to a reviewable patch. GitHub Actions prepares a job and checks pull requests. A person starts the local worker and reviews its output before executing tests. No production database, Yahoo session, deployment or automatic push is required.
+## Automatic path
 
-## Run a job
+Apply **factory-ready** as dougkang to an open frontend issue after writing the reproduction and expected behavior. GitHub Actions prepares an immutable brief. The Mac checks the last 100 successful issue workflow runs every two minutes while logged in and awake. It processes one job at a time, oldest first. Artifacts expire after seven days.
 
-1. After the workflow lands on main, create the GitHub label `factory-ready` once. As dougkang, apply it to an open frontend issue with a reproduction and acceptance criteria. A successful **xLift factory / prepare** run produces a seven-day artifact named `factory-<number>`. Unzip its job.json outside the checkout.
+Cooking George checks the main commit, issue contents, timestamp and most recent owner label. It sends tracked frontend source and small fixtures to a short-lived Codex CLI session with shell, plugins, hooks, connected apps and web search disabled. The model returns JSON file contents. The worker permits up to ten files and 150 KB across frontend source and new regression tests. Existing tests, API contracts, workflow changes, dependencies, backend code and deletions are out of scope.
+
+The worker publishes a new branch and **draft** PR. GitHub runs the factory tests, frontend suite, build and Chrome checks on the PR. A draft can have failing checks. Nothing merges automatically. Review generated tests and changes before merging.
+
+## Install once on macOS
+
+Use a trusted checkout with Python 3.9+, Git, a logged-in Codex CLI (or ChatGPT desktop app), and GitHub CLI login or a working macOS Git HTTPS credential for github.com. GitHub access must allow reading Actions artifacts and writing repository contents, labels and pull requests. Credentials stay out of the plist and the model prompt. No public listener or self-hosted Actions runner is needed.
+
+```sh
+python3 factory/install.py
+```
+
+The installer checks Codex login and GitHub access, creates the label if absent, and installs a per-user LaunchAgent. It copies the worker into Application Support. Reinstall to update the snapshot when idle. If GitHub authentication is missing, use `gh auth login --hostname github.com` in Terminal, then repeat setup.
+
+```sh
+launchctl print "gui/$(id -u)/com.dougkang.xlift-factory"
+cd "$HOME/Library/Application Support/xLiftFactory"
+cat jobs.json
+tail -n 30 worker.log errors.log
+```
+
+Removing the label, closing the issue or changing the brief or main invalidates pending work at the next check. Cancellation does not delete a branch already pushed. Transient failures get one retry. Run IDs are journaled across restarts, and branch names are deterministic. Close any previous draft and remove/reapply the label to request a fresh job. To stop polling, run `python3 factory/install.py --remove` from the checkout. Job history stays on the Mac.
+
+## Manual fallback
+
+1. Stop automatic polling before using the manual path. As dougkang, apply it to an open frontend issue with a reproduction and acceptance criteria. A successful **xLift factory / prepare** run produces a seven-day artifact named `factory-<number>`. Unzip its job.json outside the checkout.
 2. From a clean xLift checkout on that same main commit, run the commands below. Use Python 3.9+, Git, Node 22 and an authenticated Codex CLI on PATH or the bundled macOS CLI. The worker needs GitHub public API and Codex connectivity. Run on a low-privilege account without production secrets. A temporary clone separates files but is not a security boundary.
 
 ```sh
