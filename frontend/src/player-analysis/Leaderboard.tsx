@@ -120,7 +120,8 @@ function Bars({ categories, entries }: { categories: LeaderboardCategory[]; entr
       marginRight: 12,
       style: { fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif", fontSize: "10px" },
       x: { axis: "top", label: "Weekly category wins added", ticks: 5, labelAnchor: "left" },
-      y: { domain: ids, axis: null, padding: 0.2 },
+      // Half gaps at the edges keep the band step exactly ROW_HEIGHT for every roster size.
+      y: { domain: ids, axis: null, paddingInner: 0.2, paddingOuter: 0.1, round: false },
       color: { type: "identity" },
       marks: [
         // Stacked by category in format order; Plot stacks negatives left of zero separately.

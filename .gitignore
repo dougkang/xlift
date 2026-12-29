@@ -29,3 +29,6 @@ analysis/__marimo__/
 
 # Backtest output (holds ESPN data, which stays out of the repo)
 analysis/output/
+
+# Local review patches and job claims
+.factory/

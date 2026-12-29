@@ -1,0 +1,45 @@
+name: xLift factory
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'factory/**'
+      - '.github/workflows/factory.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.event_name == 'issues' && github.event.label.name == 'factory-ready' && github.actor == github.repository_owner && github.repository == 'dougkang/xlift'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 factory/pilot.py prepare "$GITHUB_EVENT_PATH" > job.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: factory-${{ github.event.issue.number }}
+          path: job.json
+          retention-days: 7
+
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 -m unittest discover -s factory
+      - run: npm ci
+        working-directory: frontend
+      - run: python3 factory/pilot.py verify
+      - run: node checks/browser.mjs
+        working-directory: frontend
